@@ -1,6 +1,6 @@
-
-from datetime import date, datetime, timedelta
 from decimal import Decimal
+import os
+
 
 # Team configuration
 TEAM_NUMBER = 26
@@ -12,11 +12,11 @@ LOYALTY_DISCOUNT = 10
 
 # Database configuration
 DB_CONFIG = {
-    "host": "localhost",
-    "port": 3306,
-    "user": "clinic_user",
-    "password": "choose_a_password',
-    "database": "clinic_system",
+    "host": os.getenv("DB_HOST", "localhost"),
+    "port": int(os.getenv("DB_PORT", "3306")),
+    "user": os.getenv("DB_USER", "clinic_user"),
+    "password": os.getenv("DB_PASSWORD", "choose_a_password"),
+    "database": os.getenv("DB_NAME", "clinic_system"),
 }
 
 # Other microservices

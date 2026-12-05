@@ -2,7 +2,15 @@
 from flask import Flask, jsonify
 import config
 from errors import error_response
+from flask import jsonify
 
+def error_response(status_code: int, code: str, message: str):
+    return jsonify({
+        "error": {
+            "code": code,
+            "message": message
+        }
+    }), status_code
 
 # ==========================================
 # INITIALIZE FLASK

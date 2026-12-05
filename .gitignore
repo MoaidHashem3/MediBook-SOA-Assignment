@@ -1,0 +1,70 @@
+# =========================
+# Python
+# =========================
+
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+
+# =========================
+# Java
+# =========================
+
+*.class
+*.jar
+*.war
+*.ear
+
+# Maven
+target/
+
+# Gradle
+.gradle/
+build/
+
+# =========================
+# IDEs and editors
+# =========================
+
+.idea/
+.vscode/
+*.iml
+.project
+.classpath
+.settings/
+.nb-gradle/
+
+# =========================
+# Operating system
+# =========================
+
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# =========================
+# Local database files
+# =========================
+
+*.sqlite
+*.sqlite3
+*.db

@@ -106,7 +106,7 @@
           "name": "Get Doctor by ID (200)",
           "request": {
             "method": "GET",
-            "url": "{{doctor_url}}/api/doctors/26"
+            "url": "{{doctor_url}}/api/doctors/1"
           }
         },
         {
@@ -121,14 +121,14 @@
           "request": {
             "method": "GET",
             "url": {
-              "raw": "{{doctor_url}}/api/doctors/26/slots?date=2026-12-27",
+              "raw": "{{doctor_url}}/api/doctors/1/slots?date=2026-12-27",
               "host": [
                 "{{doctor_url}}"
               ],
               "path": [
                 "api",
                 "doctors",
-                "26",
+                "1",
                 "slots"
               ],
               "query": [
@@ -144,35 +144,35 @@
           "name": "Get Slot by ID (200)",
           "request": {
             "method": "GET",
-            "url": "{{doctor_url}}/api/slots/26"
+            "url": "{{doctor_url}}/api/slots/1"
           }
         },
         {
           "name": "Reserve Slot (200)",
           "request": {
             "method": "PUT",
-            "url": "{{doctor_url}}/api/slots/26/reserve"
+            "url": "{{doctor_url}}/api/slots/1/reserve"
           }
         },
         {
           "name": "Reserve Already Booked Slot (409)",
           "request": {
             "method": "PUT",
-            "url": "{{doctor_url}}/api/slots/26/reserve"
+            "url": "{{doctor_url}}/api/slots/1/reserve"
           }
         },
         {
           "name": "Release Slot (200)",
           "request": {
             "method": "PUT",
-            "url": "{{doctor_url}}/api/slots/26/release"
+            "url": "{{doctor_url}}/api/slots/1/release"
           }
         },
         {
           "name": "Release Unbooked Slot (409)",
           "request": {
             "method": "PUT",
-            "url": "{{doctor_url}}/api/slots/26/release"
+            "url": "{{doctor_url}}/api/slots/1/release"
           }
         }
       ]
@@ -322,7 +322,7 @@
           "name": "Get Patient Profile (200)",
           "request": {
             "method": "GET",
-            "url": "{{patient_url}}/api/patients/26"
+            "url": "{{patient_url}}/api/patients/1"
           }
         },
         {
@@ -336,7 +336,7 @@
           "name": "Increment Patient Visits (200)",
           "request": {
             "method": "PUT",
-            "url": "{{patient_url}}/api/patients/26/visits"
+            "url": "{{patient_url}}/api/patients/1/visits"
           }
         }
       ]

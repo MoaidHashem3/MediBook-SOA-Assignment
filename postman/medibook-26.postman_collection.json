@@ -1,0 +1,345 @@
+{
+  "info": {
+    "name": "MediBook Phase 1 API Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "team_number",
+      "value": "26"
+    },
+    {
+      "key": "appointment_url",
+      "value": "http://localhost:5001"
+    },
+    {
+      "key": "doctor_url",
+      "value": "http://localhost:5002"
+    },
+    {
+      "key": "billing_url",
+      "value": "http://localhost:5003"
+    },
+    {
+      "key": "patient_url",
+      "value": "http://localhost:5004"
+    },
+    {
+      "key": "notification_url",
+      "value": "http://localhost:5005"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Checks",
+      "item": [
+        {
+          "name": "Appointment Health",
+          "request": {
+            "method": "GET",
+            "url": "{{appointment_url}}/health"
+          }
+        },
+        {
+          "name": "Doctor Health",
+          "request": {
+            "method": "GET",
+            "url": "{{doctor_url}}/health"
+          }
+        },
+        {
+          "name": "Billing Health",
+          "request": {
+            "method": "GET",
+            "url": "{{billing_url}}/health"
+          }
+        },
+        {
+          "name": "Patient Health",
+          "request": {
+            "method": "GET",
+            "url": "{{patient_url}}/health"
+          }
+        },
+        {
+          "name": "Notification Health",
+          "request": {
+            "method": "GET",
+            "url": "{{notification_url}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Doctor & Schedule Service",
+      "item": [
+        {
+          "name": "List All Doctors",
+          "request": {
+            "method": "GET",
+            "url": "{{doctor_url}}/api/doctors"
+          }
+        },
+        {
+          "name": "Filter Doctors by Specialty",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{doctor_url}}/api/doctors?specialty=Cardiology",
+              "host": [
+                "{{doctor_url}}"
+              ],
+              "path": [
+                "api",
+                "doctors"
+              ],
+              "query": [
+                {
+                  "key": "specialty",
+                  "value": "Cardiology"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Doctor by ID (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{doctor_url}}/api/doctors/26"
+          }
+        },
+        {
+          "name": "Get Doctor by ID Not Found (404)",
+          "request": {
+            "method": "GET",
+            "url": "{{doctor_url}}/api/doctors/9999"
+          }
+        },
+        {
+          "name": "Get Available Slots for Doctor",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{doctor_url}}/api/doctors/26/slots?date=2026-12-27",
+              "host": [
+                "{{doctor_url}}"
+              ],
+              "path": [
+                "api",
+                "doctors",
+                "26",
+                "slots"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2026-12-27"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Slot by ID (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{doctor_url}}/api/slots/26"
+          }
+        },
+        {
+          "name": "Reserve Slot (200)",
+          "request": {
+            "method": "PUT",
+            "url": "{{doctor_url}}/api/slots/26/reserve"
+          }
+        },
+        {
+          "name": "Reserve Already Booked Slot (409)",
+          "request": {
+            "method": "PUT",
+            "url": "{{doctor_url}}/api/slots/26/reserve"
+          }
+        },
+        {
+          "name": "Release Slot (200)",
+          "request": {
+            "method": "PUT",
+            "url": "{{doctor_url}}/api/slots/26/release"
+          }
+        },
+        {
+          "name": "Release Unbooked Slot (409)",
+          "request": {
+            "method": "PUT",
+            "url": "{{doctor_url}}/api/slots/26/release"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Billing Plans (Phase 1)",
+      "item": [
+        {
+          "name": "Get GOLD Plan (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{billing_url}}/api/billing/plans/GOLD"
+          }
+        },
+        {
+          "name": "Get Unknown Plan (404)",
+          "request": {
+            "method": "GET",
+            "url": "{{billing_url}}/api/billing/plans/UNKNOWN"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patient Service",
+      "item": [
+        {
+          "name": "Register Patient No Insurance (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Patient One\",\n  \"email\": \"patient1@example.com\",\n  \"phone\": \"01011112222\",\n  \"password\": \"secret123\",\n  \"insurance_plan_code\": null\n}"
+            },
+            "url": "{{patient_url}}/api/patients/register"
+          }
+        },
+        {
+          "name": "Register Patient BASIC (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Patient Two\",\n  \"email\": \"patient2@example.com\",\n  \"phone\": \"01022223333\",\n  \"password\": \"secret123\",\n  \"insurance_plan_code\": \"BASIC\"\n}"
+            },
+            "url": "{{patient_url}}/api/patients/register"
+          }
+        },
+        {
+          "name": "Register Patient GOLD (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Patient Three\",\n  \"email\": \"patient3@example.com\",\n  \"phone\": \"01033334444\",\n  \"password\": \"secret123\",\n  \"insurance_plan_code\": \"GOLD\"\n}"
+            },
+            "url": "{{patient_url}}/api/patients/register"
+          }
+        },
+        {
+          "name": "Register Duplicate Email (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Duplicate User\",\n  \"email\": \"patient1@example.com\",\n  \"phone\": \"01044445555\",\n  \"password\": \"secret123\"\n}"
+            },
+            "url": "{{patient_url}}/api/patients/register"
+          }
+        },
+        {
+          "name": "Register Invalid Input (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"email\": \"not-an-email\",\n  \"phone\": \"12345\",\n  \"password\": \"123\"\n}"
+            },
+            "url": "{{patient_url}}/api/patients/register"
+          }
+        },
+        {
+          "name": "Login Valid (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"patient1@example.com\",\n  \"password\": \"secret123\"\n}"
+            },
+            "url": "{{patient_url}}/api/patients/login"
+          }
+        },
+        {
+          "name": "Login Invalid Credentials (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"patient1@example.com\",\n  \"password\": \"wrongpass\"\n}"
+            },
+            "url": "{{patient_url}}/api/patients/login"
+          }
+        },
+        {
+          "name": "Get Patient Profile (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{patient_url}}/api/patients/26"
+          }
+        },
+        {
+          "name": "Get Patient Profile Not Found (404)",
+          "request": {
+            "method": "GET",
+            "url": "{{patient_url}}/api/patients/9999"
+          }
+        },
+        {
+          "name": "Increment Patient Visits (200)",
+          "request": {
+            "method": "PUT",
+            "url": "{{patient_url}}/api/patients/26/visits"
+          }
+        }
+      ]
+    }
+  ]
+}

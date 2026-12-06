@@ -1,24 +1,36 @@
-"""Configuration for the Patient Service. All settings live here (ground rule 6)."""
-import os
+"""Configuration for the Patient Service."""
 
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Load the shared services/.env file
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+# Team configuration
 TEAM_NUMBER = 26
-CLINIC_NAME = "MediBook-%d" % TEAM_NUMBER
+CLINIC_NAME = f"MediBook-{TEAM_NUMBER}"
 SERVICE_NAME = "patient"
 PORT = 5004
-# Database: the shared clinic_system database. This service only touches `patients`.
+
+# Shared MySQL database configuration
 DB_CONFIG = {
     "host": os.getenv("DB_HOST", "localhost"),
     "port": int(os.getenv("DB_PORT", "3306")),
-    # "user": os.getenv("DB_USER", "clinic_user"),
-    # "password": os.getenv("DB_PASSWORD", "choose_a_password"),
     "user": os.getenv("DB_USER", "clinic_user"),
-    "password": os.getenv("DB_PASSWORD", "choose_a_password"),
-    "database": "clinic_system",
+    "password": os.getenv("DB_PASSWORD", ""),
+    "database": os.getenv("DB_NAME", "clinic_system"),
     "connection_timeout": 3,
 }
 
-# Other services this one calls
-BILLING_URL = os.getenv("BILLING_URL", "http://localhost:5003")
-APPOINTMENT_URL = os.getenv("APPOINTMENT_URL", "http://localhost:5001")  # used in Phase 3
-# Every call to another service must use this timeout (ground rule 5)
-REQUEST_TIMEOUT = 3
+# Other microservices
+BILLING_URL = os.getenv(
+    "BILLING_SERVICE_URL", "http://localhost:5003"
+)
+
+APPOINTMENT_URL = os.getenv(
+    "APPOINTMENT_SERVICE_URL", "http://localhost:5001"
+)
+
+# HTTP request timeout
+REQUEST_TIMEOUT = int(os.getenv("REQUEST_TIMEOUT", "3"))

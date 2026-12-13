@@ -1,4 +1,3 @@
-
 from db import get_db_connection
 
 
@@ -78,3 +77,49 @@ def get_appointments_by_patient(patient_id):
     finally:
         cursor.close()
         connection.close()
+
+
+# ---------------------------------------------------------------------------
+# Added for Phase 2
+# ---------------------------------------------------------------------------
+ALLOWED_STATUSES = ("CONFIRMED", "CANCELLED", "COMPLETED")
+
+
+def update_appointment_status(appointment_id, new_status):
+    """Set the appointment's status.
+
+    Used by: booking compensation (-> CANCELLED), cancel (-> CANCELLED) and
+    complete (-> COMPLETED). Returns the updated row, or None if there is no
+    appointment with this id. Whether the change is ALLOWED (for example only
+    a CONFIRMED appointment may be cancelled) is checked by the caller.
+    """
+    if new_status not in ALLOWED_STATUSES:
+        raise ValueError("Invalid appointment status: %r" % (new_status,))
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute(
+            "UPDATE appointments SET status = %s WHERE appointment_id = %s",
+            (new_status, appointment_id)
+        )
+        connection.commit()
+
+        # Read the row back instead of trusting cursor.rowcount: rowcount is 0
+        # when the status was already the same, which is not "not found".
+        cursor.execute(
+            "SELECT * FROM appointments WHERE appointment_id = %s",
+            (appointment_id,)
+        )
+        return cursor.fetchone()
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        cursor.close()
+        connection.close()
+
+

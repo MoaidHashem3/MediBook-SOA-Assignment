@@ -1,7 +1,8 @@
 from flask import Flask, jsonify, request
-from database import get_db_connection
+import mysql.connector
 from datetime import datetime, date, time, timedelta
 from decimal import Decimal
+import config
 
 app = Flask(__name__)
 
@@ -40,9 +41,8 @@ def error_response(code, message, status):
 
 #health
 @app.route("/health", methods=["GET"])
-def health():
-    return jsonify({"status": "healthy"}), 200
-
+def health(): #Patient Service is running?
+    return jsonify({"service": config.SERVICE_NAME, "status": "UP"}) #jsonify(): converts a Python dictionary into a JSON HTTP response
 
 #get all doctors
 @app.route("/api/doctors", methods=["GET"])
@@ -53,7 +53,7 @@ def get_doctors():
     cursor = None
 
     try:
-        conn = get_db_connection()
+        conn = mysql.connector.connect(**config.DB_CONFIG) #Open the database connection
         cursor = conn.cursor(dictionary=True)
 
         if specialty:
@@ -98,7 +98,7 @@ def get_doctor(doctor_id):
     cursor = None
 
     try:
-        conn = get_db_connection()
+        conn = mysql.connector.connect(**config.DB_CONFIG)
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute(
@@ -154,7 +154,7 @@ def get_doctor_slots(doctor_id):
     cursor = None
 
     try:
-        conn = get_db_connection()
+        conn = mysql.connector.connect(**config.DB_CONFIG) #Open the database connection
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute(
@@ -209,7 +209,7 @@ def get_slot(slot_id):
     cursor = None
 
     try:
-        conn = get_db_connection()
+        conn = mysql.connector.connect(**config.DB_CONFIG)
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute(
@@ -253,7 +253,7 @@ def reserve_slot(slot_id):
     cursor = None
 
     try:
-        conn = get_db_connection()
+        conn = mysql.connector.connect(**config.DB_CONFIG) #Open the database connection
         cursor = conn.cursor()
 
         cursor.execute(
@@ -318,7 +318,7 @@ def release_slot(slot_id):
     cursor = None
 
     try:
-        conn = get_db_connection()
+        conn = mysql.connector.connect(**config.DB_CONFIG) #Open the database connection
         cursor = conn.cursor()
 
         cursor.execute(

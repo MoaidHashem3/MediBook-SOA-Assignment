@@ -1,6 +1,7 @@
 
 import requests
 from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
+from concurrent.futures import ThreadPoolExecutor
 
 from config import Config
 from db import get_db_connection
@@ -253,8 +254,13 @@ def get_insurance_plan(plan_code):
 def calculate_billing(patient_id, doctor_id):
 
     # 1. Get doctor and patient information
-    doctor = get_doctor(doctor_id)
-    patient = get_patient(patient_id)
+ # Fetch doctor and patient information concurrently
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        doctor_future = executor.submit(get_doctor, doctor_id)
+        patient_future = executor.submit(get_patient, patient_id)
+
+        doctor = doctor_future.result()
+        patient = patient_future.result()
 
     # 2. Get consultation fee
     consultation_fee = money(

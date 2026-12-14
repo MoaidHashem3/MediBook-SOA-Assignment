@@ -100,26 +100,60 @@ def money(value):
         return None
 
 
-def undo_booking(slot_id, appointment_id):
-    """Compensation: cancel our appointment, then give the slot back.
-
-    Each part is tried on its own, so one failure does not stop the other.
-    Returns True only if BOTH parts worked.
+def undo_booking(slot_id, appointment_id, invoice_creation_attempted=False):
     """
+    Compensation:
+    1. Cancel the appointment.
+    2. Release the reserved slot.
+    3. Cancel the invoice if invoice creation was attempted.
+
+    Each operation is attempted independently so one failure
+    does not prevent the remaining compensation operations.
+    """
+
     ok = True
+
+    # 1. Cancel the appointment
     if appointment_id is not None:
         try:
-            repo.update_appointment_status(appointment_id, "CANCELLED")
+            repo.update_appointment_status(
+                appointment_id,
+                "CANCELLED"
+            )
+
         except Exception:
             ok = False
+
             current_app.logger.exception(
-                "COMPENSATION FAILED: appointment %s could not be set to CANCELLED", appointment_id)
+                "COMPENSATION FAILED: appointment %s could not be set to CANCELLED",
+                appointment_id
+            )
+
+    # 2. Release the reserved slot
     try:
         clients.release_slot(slot_id)
+
     except Exception:
         ok = False
+
         current_app.logger.exception(
-            "COMPENSATION FAILED: slot %s could not be released", slot_id)
+            "COMPENSATION FAILED: slot %s could not be released",
+            slot_id
+        )
+
+    # 3. Cancel the invoice if its creation was attempted
+    if invoice_creation_attempted and appointment_id is not None:
+        try:
+            clients.cancel_invoice(appointment_id)
+
+        except Exception:
+            ok = False
+
+            current_app.logger.exception(
+                "COMPENSATION FAILED: invoice for appointment %s could not be cancelled",
+                appointment_id
+            )
+
     return ok
 
 # ----------------------------------------------------------------------------
@@ -164,23 +198,67 @@ def book_appointment():
     # so a slot is never left BOOKED without an appointment, and an appointment
     # never stays CONFIRMED without an invoice.
     appointment_id = None
+    invoice_creation_attempted = False
+
     try:
-        appointment = repo.create_appointment(patient_id, doctor_id, slot_id, reason)  # step 5
+        # Step 5: Create the appointment
+        appointment = repo.create_appointment(
+            patient_id,
+            doctor_id,
+            slot_id,
+            reason
+        )
+
         appointment_id = appointment["appointment_id"]
-        invoice = clients.create_invoice(appointment_id, patient_id, doctor_id)         # step 6
+
+        # Step 6: Create the invoice
+        # Set this BEFORE calling Billing because Billing might
+        # successfully create the invoice even if our request times out.
+        invoice_creation_attempted = True
+
+        invoice = clients.create_invoice(
+            appointment_id,
+            patient_id,
+            doctor_id
+        )
+
     except Exception as exc:
+
         if isinstance(exc, clients.ServiceUnavailable):
-            current_app.logger.warning("Booking undone (slot %s): %s", slot_id, exc)
+            current_app.logger.warning(
+                "Booking undone (slot %s): %s",
+                slot_id,
+                exc
+            )
+
             reason_text = str(exc)
+
         else:
-            current_app.logger.exception("Booking undone (slot %s): unexpected error", slot_id)
+            current_app.logger.exception(
+                "Booking undone (slot %s): unexpected error",
+                slot_id
+            )
+
             reason_text = "The booking could not be completed"
-        fully_undone = undo_booking(slot_id, appointment_id)
+
+        # Undo appointment, slot reservation, and invoice if attempted
+        fully_undone = undo_booking(
+            slot_id,
+            appointment_id,
+            invoice_creation_attempted
+        )
+
         if fully_undone:
             reason_text += ". Nothing was booked and the slot is free again."
+
         else:
             reason_text += ". The booking could not be fully undone; please contact the clinic."
-        raise ApiError(503, "SERVICE_UNAVAILABLE", reason_text)
+
+        raise ApiError(
+            503,
+            "SERVICE_UNAVAILABLE",
+            reason_text
+        )
 
     # Step 7: the notification may fail without failing the booking.
     sent = clients.send_notification(appointment_id, "CONFIRMED")

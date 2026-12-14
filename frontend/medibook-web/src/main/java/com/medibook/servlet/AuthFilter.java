@@ -14,7 +14,11 @@ import java.io.IOException;
     "/index.jsp",
     "/slots.jsp",
     "/doctors",
-    "/slots"
+    "/slots",
+    "/quote",
+    "/book",
+    "/book.jsp",
+    "/confirmation.jsp"
 })
 public class AuthFilter implements Filter {
 

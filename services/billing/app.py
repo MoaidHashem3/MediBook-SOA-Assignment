@@ -2,7 +2,6 @@
 from flask import Flask, jsonify, request
 from decimal import Decimal
 import mysql.connector
-
 from db import get_db_connection
 from billing_logic import calculate_billing, BillingError
 
@@ -314,12 +313,17 @@ def create_invoice():
                 "Invoice was saved but could not be retrieved.",
                 500
             )
-
+      
         # 10. Return saved invoice
         return jsonify(json_safe(invoice)), 201
 
     except BillingError as error:
         rollback_database(connection)
+
+        app.logger.exception(
+            "Billing calculation failed during invoice creation: %s",
+            error
+        )
 
         return error_response(
             error.code,
@@ -327,22 +331,153 @@ def create_invoice():
             error.status
         )
 
-    except mysql.connector.IntegrityError:
+    except mysql.connector.IntegrityError as error:
         rollback_database(connection)
+
+        app.logger.exception(
+            "Invoice integrity error: %s",
+            error
+        )
 
         return error_response(
             "INVOICE_ALREADY_EXISTS",
-            "An invoice already exists for this appointment.",
+            "An invoice already exists or violates a database constraint.",
             409
         )
 
-    except mysql.connector.Error:
+    except mysql.connector.Error as error:
         rollback_database(connection)
+
+        app.logger.exception(
+            "Invoice creation database error: %s",
+            error
+        )
 
         return error_response(
             "SERVICE_UNAVAILABLE",
             "Billing database is unavailable.",
             503
+        )
+
+    except Exception as error:
+        rollback_database(connection)
+
+        app.logger.exception(
+            "Unexpected invoice creation error: %s",
+            error
+        )
+
+        return error_response(
+            "INTERNAL_SERVER_ERROR",
+            "An unexpected error occurred during invoice creation.",
+            500
+        )
+
+    finally:
+        close_database(cursor, connection)
+
+
+
+# ==========================================
+# PHASE 2: CANCEL INVOICE
+# ==========================================
+
+@app.route(
+    "/api/billing/invoices/<int:appointment_id>/cancel",
+    methods=["POST"]
+)
+def cancel_invoice(appointment_id):
+
+    connection = None
+    cursor = None
+
+    try:
+        # 1. Validate appointment ID
+        if appointment_id <= 0:
+            return error_response(
+                "VALIDATION_ERROR",
+                "appointment_id must be a positive integer.",
+                400
+            )
+
+        # 2. Connect to Billing database
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        # 3. Find the invoice
+        cursor.execute(
+            """
+            SELECT invoice_id, status
+            FROM invoices
+            WHERE appointment_id = %s
+            """,
+            (appointment_id,)
+        )
+
+        invoice = cursor.fetchone()
+
+        # 4. Check whether invoice exists
+        if invoice is None:
+            return error_response(
+                "NOT_FOUND",
+                "Invoice not found for this appointment.",
+                404
+            )
+
+        # 5. If already cancelled, return success
+        if invoice["status"] == "CANCELLED":
+            return jsonify({
+                "message": "Invoice is already cancelled.",
+                "appointment_id": appointment_id,
+                "status": "CANCELLED"
+            }), 200
+
+        # 6. Update invoice status
+        cursor.execute(
+            """
+            UPDATE invoices
+            SET status = 'CANCELLED'
+            WHERE appointment_id = %s
+            """,
+            (appointment_id,)
+        )
+
+        # 7. Save changes
+        connection.commit()
+
+        # 8. Return success
+        return jsonify({
+            "message": "Invoice cancelled successfully.",
+            "appointment_id": appointment_id,
+            "status": "CANCELLED"
+        }), 200
+
+    except mysql.connector.Error as error:
+        rollback_database(connection)
+
+        app.logger.exception(
+            "Invoice cancellation database error: %s",
+            error
+        )
+
+        return error_response(
+            "SERVICE_UNAVAILABLE",
+            "Billing database is unavailable.",
+            503
+        )
+
+    except Exception as error:
+        rollback_database(connection)
+
+        app.logger.exception(
+            "Unexpected invoice cancellation error: %s",
+            error
+        )
+
+        return error_response(
+            "INTERNAL_SERVER_ERROR",
+            "An unexpected error occurred during invoice cancellation.",
+            500
         )
 
     finally:

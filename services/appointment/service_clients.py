@@ -33,8 +33,16 @@ def _request(service, method, url, json_body=None):
     try:
         resp = requests.request(method, url, json=json_body, timeout=config.REQUEST_TIMEOUT)
     except requests.exceptions.RequestException as exc:
-        log.warning("%s service unreachable (%s %s): %s", service, method, url, exc)
-        raise ServiceUnavailable("%s service is unavailable" % service)
+        log.exception(
+            "%s service request failed: %s %s",
+            service,
+            method,
+            url
+        )
+
+        raise ServiceUnavailable(
+            "%s service is unavailable: %s" % (service, str(exc))
+        )
     try:
         body = resp.json()
     except ValueError:
@@ -138,6 +146,41 @@ def create_invoice(appointment_id, patient_id, doctor_id):
     if 200 <= status < 300 and isinstance(body, dict):
         return body
     raise _unexpected("Billing", status)
+
+def cancel_invoice(appointment_id):
+    """
+    Ask Billing Service to cancel the invoice belonging to an appointment.
+
+    Returns True if the invoice was cancelled or no invoice exists.
+    Raises ServiceUnavailable if Billing cannot complete the operation.
+    """
+
+    url = (
+        f"{config.BILLING_SERVICE_URL}"
+        f"/api/billing/invoices/{appointment_id}/cancel"
+    )
+
+    try:
+        response = requests.post(
+            url,
+            timeout=config.REQUEST_TIMEOUT
+        )
+
+    except requests.exceptions.RequestException as exc:
+        raise ServiceUnavailable(
+            "Billing Service is unavailable while cancelling the invoice."
+        ) from exc
+
+    # Invoice does not exist, so there is nothing to cancel.
+    if response.status_code == 404:
+        return True
+
+    if response.status_code != 200:
+        raise ServiceUnavailable(
+            "Billing Service could not cancel the invoice."
+        )
+
+    return True
 
 
 # ----------------------------------------------------------------------------

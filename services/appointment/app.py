@@ -106,6 +106,14 @@ def get_appointment(appointment_id):
 
 
 @app.route("/api/appointments", methods=["GET"])
+def list_appointments():
+    # ?doctor_id=1&date=2026-12-27  -> doctor dashboard (F1)
+    # ?patient_id=3                  -> patient history
+    if request.args.get("doctor_id") is not None:
+        return get_doctor_appointments()
+    return get_patient_appointments()
+
+
 def get_patient_appointments():
 
     patient_id = request.args.get("patient_id")

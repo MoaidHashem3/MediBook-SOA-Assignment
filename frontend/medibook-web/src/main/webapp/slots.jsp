@@ -1,3 +1,4 @@
+<%@ page import="com.medibook.view.View" %>
 <%@ page import="com.google.gson.JsonArray" %>
 <%@ page import="com.google.gson.JsonObject" %>
 <%@ page import="com.google.gson.JsonElement" %>
@@ -10,19 +11,12 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Available Slots - MediBook-T26</title>
+    <title>Available Slots - <%= View.clinicName() %></title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
 </head>
 <body>
 
-<header class="navbar">
-    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span> MediBook-T26</div>
-
-    <div class="nav-right">
-        <a class="nav-link" href="${pageContext.request.contextPath}/index.jsp"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10M9 20v-6h6v6"/></svg> Doctors</a>
-        <a class="btn btn-outline" href="${pageContext.request.contextPath}/logout">Logout</a>
-    </div>
-</header>
+<%@ include file="/WEB-INF/jspf/navigation.jspf" %>
 
 <main class="container">
 
@@ -33,7 +27,7 @@
     <% if (request.getAttribute("error") != null) { %>
 
         <div class="alert alert-error">
-            <%= request.getAttribute("error") %>
+            <%= View.html(request.getAttribute("error")) %>
         </div>
 
     <% } else { %>
@@ -47,10 +41,10 @@
 
             <section class="page-heading">
                 <div class="eyebrow"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Choose a convenient time</div>
-                <h1><%= doctor.get("name").getAsString() %></h1>
+                <h1><%= View.text(doctor, "name") %></h1>
                 <p>
-                    <span class="specialty"><%= doctor.get("specialty").getAsString() %></span>
-                    &nbsp; Room <%= doctor.get("room").getAsString() %>
+                    <span class="specialty"><%= View.text(doctor, "specialty") %></span>
+                    &nbsp; Room <%= View.text(doctor, "room") %>
                 </p>
             </section>
 
@@ -63,7 +57,7 @@
                 <div class="form-group">
                     <label for="date"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Filter by date</label>
                     <input type="date" id="date" name="date"
-                           value="${selectedDate}">
+                           value="<%= View.html(request.getAttribute("selectedDate")) %>">
                 </div>
 
                 <button type="submit" class="btn btn-primary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16l-6 7v6l-4 2v-8L4 4Z"/></svg> Filter</button>
@@ -104,7 +98,7 @@
 
                 <section class="date-section">
 
-                    <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> <%= entry.getKey() %></h2>
+                    <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> <%= View.html(entry.getKey()) %></h2>
 
                     <div class="slot-grid">
 
@@ -113,7 +107,7 @@
                             <div class="slot-card">
                                 <div class="slot-time">
                                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                                    <%= slot.get("start_time").getAsString() %>
+                                    <%= View.text(slot, "start_time") %>
                                 </div>
 
                                 <% String status = slot.has("status") && !slot.get("status").isJsonNull()

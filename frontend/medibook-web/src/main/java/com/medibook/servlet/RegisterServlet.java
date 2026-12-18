@@ -60,26 +60,9 @@ public class RegisterServlet extends HttpServlet {
             );
 
         } catch (ApiClient.ApiException e) {
-
-            if (e.getStatusCode() == 409) {
-                request.setAttribute("error", "This email is already registered.");
-            } else if (e.getStatusCode() == 400) {
-                request.setAttribute("error", "Please check your registration details.");
-            } else if (e.getStatusCode() == 503) {
-                request.setAttribute("error", "Registration service is currently unavailable.");
-            } else {
-                request.setAttribute("error", "Registration failed. Please try again.");
-            }
-
-            request.getRequestDispatcher("/register.jsp").forward(request, response);
-
+            ServletSupport.forwardServiceError(request, response, e);
         } catch (Exception e) {
-            request.setAttribute(
-                "error",
-                "Unable to connect to the registration service. Please try again later."
-            );
-
-            request.getRequestDispatcher("/register.jsp").forward(request, response);
+            ServletSupport.forwardUnavailable(request, response);
         }
     }
 }

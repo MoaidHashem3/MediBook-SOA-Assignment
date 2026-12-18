@@ -437,10 +437,17 @@ def cancel_invoice(appointment_id):
             """
             UPDATE invoices
             SET status = 'CANCELLED'
-            WHERE appointment_id = %s
+            WHERE appointment_id = %s AND status = 'ISSUED'
             """,
             (appointment_id,)
         )
+
+        if cursor.rowcount == 0:
+            return error_response(
+                "INVALID_STATUS",
+                "Invoice for this appointment is already cancelled.",
+                409
+            )
 
         # 7. Save changes
         connection.commit()

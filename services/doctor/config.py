@@ -3,6 +3,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+TEAM_NUMBER = 26
 SERVICE_NAME = "doctor"
 
 DB_CONFIG = {

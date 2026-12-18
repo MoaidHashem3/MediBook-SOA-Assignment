@@ -64,9 +64,11 @@ public class QuoteServlet extends HttpServlet {
             request.setAttribute("slot", slot);
             request.setAttribute("quote", quote);
         } catch (ApiClient.ApiException e) {
-            request.setAttribute("error", ServletSupport.apiError(e));
+            ServletSupport.forwardServiceError(request, response, e);
+            return;
         } catch (Exception e) {
-            request.setAttribute("error", ServletSupport.connectionError());
+            ServletSupport.forwardUnavailable(request, response);
+            return;
         }
 
         request.getRequestDispatcher("/book.jsp").forward(request, response);

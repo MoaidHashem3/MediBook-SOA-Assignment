@@ -1,3 +1,4 @@
+<%@ page import="com.medibook.view.View" %>
 <%@ page import="com.google.gson.JsonArray" %>
 <%@ page import="com.google.gson.JsonObject" %>
 <%@ page import="com.google.gson.JsonElement" %>
@@ -6,24 +7,12 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Doctors - MediBook-T26</title>
+    <title>Doctors - <%= View.clinicName() %></title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
 </head>
 <body>
 
-<header class="navbar">
-    <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-            <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-        </span>
-        MediBook-T26
-    </div>
-
-    <div class="nav-right">
-        <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg> Welcome, <%= session.getAttribute("patientName") %></span>
-        <a class="btn btn-outline" href="${pageContext.request.contextPath}/logout">Logout</a>
-    </div>
-</header>
+<%@ include file="/WEB-INF/jspf/navigation.jspf" %>
 
 <main class="container">
 
@@ -56,7 +45,7 @@
 
     <% if (request.getAttribute("error") != null) { %>
         <div class="alert alert-error">
-            <%= request.getAttribute("error") %>
+            <%= View.html(request.getAttribute("error")) %>
         </div>
     <% } %>
 
@@ -76,17 +65,17 @@
                     <svg class="icon" viewBox="0 0 24 24"><path d="M6 3v5a4 4 0 0 0 8 0V3M4 3h4M12 3h4M14 12a4 4 0 0 0 4 4h1a2 2 0 0 1 2 2v1"/><circle cx="21" cy="19" r="2"/></svg>
                 </div>
 
-                <h2><%= doctor.get("name").getAsString() %></h2>
+                <h2><%= View.text(doctor, "name") %></h2>
 
                 <span class="specialty">
-                    <%= doctor.get("specialty").getAsString() %>
+                    <%= View.text(doctor, "specialty") %>
                 </span>
 
-                <p class="meta-row"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg> Room: <%= doctor.get("room").getAsString() %></p>
+                <p class="meta-row"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg> Room: <%= View.text(doctor, "room") %></p>
 
                 <p class="meta-row fee">
                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg> Consultation fee:
-                    <%= doctor.get("consultation_fee").getAsString() %>
+                    <%= View.money(doctor, "consultation_fee") %>
                 </p>
 
                 <div class="card-action"><a class="btn btn-primary"

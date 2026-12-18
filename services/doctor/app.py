@@ -1,6 +1,7 @@
 from flask import Flask, jsonify, request
 import mysql.connector
 from datetime import datetime, date, time, timedelta
+from werkzeug.exceptions import HTTPException
 from decimal import Decimal
 import config
 
@@ -40,6 +41,18 @@ def error_response(code, message, status):
 
 
 #health
+@app.errorhandler(Exception)
+def handle_error(error):
+    if isinstance(error, HTTPException):
+        if error.code == 404:
+            return error_response("NOT_FOUND", "The requested endpoint was not found", 404)
+        if error.code == 405:
+            return error_response("METHOD_NOT_ALLOWED", "The HTTP method is not allowed", 405)
+        if error.code < 500:
+            return error_response("HTTP_ERROR", error.description, error.code)
+    app.logger.exception("Unexpected Doctor Service error")
+    return error_response("INTERNAL_SERVER_ERROR", "An unexpected server error occurred", 500)
+
 @app.route("/health", methods=["GET"])
 def health(): #Patient Service is running?
     return jsonify({"service": config.SERVICE_NAME, "status": "UP"}) #jsonify(): converts a Python dictionary into a JSON HTTP response
@@ -142,7 +155,8 @@ def get_doctor_slots(doctor_id):
 
     if requested_date:
         try:
-            datetime.strptime(requested_date, "%Y-%m-%d")
+            if datetime.strptime(requested_date, "%Y-%m-%d").date().isoformat() != requested_date:
+                raise ValueError("Non-canonical date")
         except ValueError:
             return error_response(
                 "VALIDATION_ERROR",
@@ -379,4 +393,4 @@ def release_slot(slot_id):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5002, debug=True)
+    app.run(host="0.0.0.0", port=5002, debug=False)

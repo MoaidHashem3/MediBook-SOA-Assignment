@@ -52,9 +52,11 @@ public class BookServlet extends HttpServlet {
                     return;
                 }
             } catch (ApiClient.ApiException e) {
-                request.setAttribute("error", ServletSupport.apiError(e));
+                ServletSupport.forwardServiceError(request, response, e);
+                return;
             } catch (Exception e) {
-                request.setAttribute("error", ServletSupport.connectionError());
+                ServletSupport.forwardUnavailable(request, response);
+                return;
             }
         }
 

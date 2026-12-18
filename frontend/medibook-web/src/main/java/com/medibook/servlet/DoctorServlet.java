@@ -103,11 +103,12 @@ if ("true".equalsIgnoreCase(AppConfig.get("demo.mode"))) {
             request.setAttribute("doctors", doctors);
             request.setAttribute("selectedSpecialty", specialty);
 
+        } catch (ApiClient.ApiException e) {
+            ServletSupport.forwardServiceError(request, response, e);
+            return;
         } catch (Exception e) {
-            request.setAttribute(
-                    "error",
-                    "Unable to load doctors. The doctor service may be unavailable."
-            );
+            ServletSupport.forwardUnavailable(request, response);
+            return;
         }
 
         request.getRequestDispatcher("/index.jsp")

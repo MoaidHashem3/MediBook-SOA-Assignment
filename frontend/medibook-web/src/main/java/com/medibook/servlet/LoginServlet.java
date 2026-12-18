@@ -62,24 +62,9 @@ public class LoginServlet extends HttpServlet {
             response.sendRedirect(request.getContextPath() + "/doctors");
 
         } catch (ApiClient.ApiException e) {
-
-            if (e.getStatusCode() == 401) {
-                request.setAttribute("error", "Invalid email or password.");
-            } else if (e.getStatusCode() == 503) {
-                request.setAttribute("error", "Login service is currently unavailable.");
-            } else {
-                request.setAttribute("error", "Login failed. Please try again.");
-            }
-
-            request.getRequestDispatcher("/login.jsp").forward(request, response);
-
+            ServletSupport.forwardServiceError(request, response, e);
         } catch (Exception e) {
-            request.setAttribute(
-                "error",
-                "Unable to connect to the login service. Please try again later."
-            );
-
-            request.getRequestDispatcher("/login.jsp").forward(request, response);
+            ServletSupport.forwardUnavailable(request, response);
         }
     }
 }

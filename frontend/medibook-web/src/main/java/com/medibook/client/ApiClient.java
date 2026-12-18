@@ -47,6 +47,22 @@ public class ApiClient {
         return send(request);
     }
 
+    public static String put(String serviceUrl, String endpoint, Object body)
+            throws Exception {
+
+        String json = gson.toJson(body == null ? java.util.Map.of() : body);
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(serviceUrl + endpoint))
+                .timeout(Duration.ofSeconds(
+                        AppConfig.getInt("api.timeout.seconds")))
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(json))
+                .build();
+
+        return send(request);
+    }
+
     private static String send(HttpRequest request) throws Exception {
 
         HttpResponse<String> response = client.send(

@@ -28,6 +28,7 @@ body {
     display: flex;
     align-items: center;
     gap: 20px;
+    flex-wrap: wrap;
 }
 
 .nav-right a {
@@ -452,6 +453,27 @@ body {
 
 .nav-link:hover {
     color: var(--teal);
+}
+
+.nav-link.active {
+    color: var(--teal-dark);
+    font-weight: 850;
+}
+
+.nav-link.active::after {
+    content: "";
+    display: block;
+    height: 2px;
+    margin-top: 3px;
+    background: var(--teal);
+    border-radius: 2px;
+}
+
+.nav-welcome {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
 }
 
 .container {
@@ -939,8 +961,12 @@ body:has(.auth-container) {
         padding: 14px 20px;
     }
 
-    .nav-right>span {
+    .nav-right>.nav-welcome {
         display: none;
+    }
+
+    .nav-right {
+        gap: 10px;
     }
 
     .container {
@@ -959,4 +985,27 @@ body:has(.auth-container) {
     .detail-grid {
         grid-template-columns: 1fr;
     }
+}
+
+.appointment-card { background: white; border: 1px solid var(--line); border-radius: 18px; padding: 22px; margin: 16px 0; box-shadow: var(--shadow-sm); }
+.appointment-card-top { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 14px; }
+.status-pill { display: inline-flex; padding: 6px 11px; border-radius: 999px; background: #eef2f4; color: var(--ink); font-size: 12px; font-weight: 800; }
+.status-confirmed { color: var(--success); background: var(--success-soft); }
+.status-cancelled { color: #b42318; background: var(--danger-soft); }
+.status-completed { color: var(--teal-dark); background: var(--teal-soft); }
+.appointment-card .detail-grid { margin: 14px 0; }
+.appointment-card p { color: var(--muted); }
+.appointment-card .amount { color: var(--navy); }
+.btn-danger { color: #a4231b; background: #fff0f0; border: 1px solid #f3c7c4; }
+.btn-danger:hover { background: #ffe2e0; }
+.dashboard-filter { align-items: end; }
+.error-card { max-width: 680px; margin: 0 auto; text-align: center; }
+.error-card .alert { text-align: left; }
+.error-mark { width: 68px; height: 68px; display: inline-flex; align-items: center; justify-content: center; color: #b42318; background: var(--danger-soft); border-radius: 50%; }
+.error-mark .icon { width: 34px; height: 34px; }
+.error-card .back-link { margin: 18px 0 0 18px; }
+
+@media (max-width: 680px) {
+    .appointment-card-top { align-items: flex-start; flex-direction: column; }
+    .dashboard-filter .btn { width: 100%; }
 }

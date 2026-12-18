@@ -1,8 +1,9 @@
+<%@ page import="com.medibook.view.View" %>
 <!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Register - MediBook-T26</title>
+    <title>Register - <%= View.clinicName() %></title>
     <link rel="stylesheet"
       href="${pageContext.request.contextPath}/css/style.css">
 </head>
@@ -13,10 +14,10 @@
         <section class="auth-card">
 
             <div class="auth-brand"><span class="brand-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
-            <h1>MediBook-T26</h1>
+            <h1><%= View.clinicName() %></h1>
     <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg> Create your patient account</h2>
 
-    <p class="inline-message alert-error">${error}</p>
+    <p class="inline-message alert-error"><%= View.html(request.getAttribute("error")) %></p>
 
     <form action="${pageContext.request.contextPath}/register" method="post">
 

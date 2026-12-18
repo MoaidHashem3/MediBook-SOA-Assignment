@@ -29,8 +29,8 @@ public class SlotsServlet extends HttpServlet {
         String date = request.getParameter("date");
 
         if (doctorId == null || !doctorId.matches("\\d+")) {
-            response.sendError(HttpServletResponse.SC_BAD_REQUEST,
-                    "A valid doctor ID is required.");
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            ServletSupport.forwardError(request, response, "A valid doctor ID is required.");
             return;
         }
 
@@ -136,24 +136,11 @@ if ("true".equalsIgnoreCase(AppConfig.get("demo.mode"))) {
             request.setAttribute("selectedDate", date);
 
         } catch (ApiClient.ApiException e) {
-
-            if (e.getStatusCode() == 404) {
-                request.setAttribute(
-                        "error",
-                        "Doctor not found."
-                );
-            } else {
-                request.setAttribute(
-                        "error",
-                        "Unable to retrieve appointment slots."
-                );
-            }
-
+            ServletSupport.forwardServiceError(request, response, e);
+            return;
         } catch (Exception e) {
-            request.setAttribute(
-                    "error",
-                    "The doctor service is currently unavailable."
-            );
+            ServletSupport.forwardUnavailable(request, response);
+            return;
         }
 
         request.getRequestDispatcher("/slots.jsp")

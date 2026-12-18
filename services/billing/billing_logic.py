@@ -11,8 +11,8 @@ from db import get_db_connection
 # TEAM BUSINESS RULES
 # ==========================================
 
-BOOKING_FEE = Decimal("46.00")
-LOYALTY_THRESHOLD = 5
+BOOKING_FEE = Decimal(20 + Config.TEAM_NUMBER).quantize(Decimal("0.01"))
+LOYALTY_THRESHOLD = 3 + (Config.TEAM_NUMBER % 3)
 LOYALTY_DISCOUNT_RATE = Decimal("0.10")
 
 

@@ -7,6 +7,7 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 
 class Config:
+    TEAM_NUMBER = 26
 
     DB_HOST = os.getenv("DB_HOST", "localhost")
     DB_PORT = int(os.getenv("DB_PORT", "3306"))
@@ -15,11 +16,11 @@ class Config:
     DB_NAME = os.getenv("DB_NAME", "clinic_system")
 
     DOCTOR_SERVICE_URL = os.getenv(
-        "DOCTOR_SERVICE_URL", "http://localhost:5002"
+        "DOCTOR_SERVICE_URL", "http://127.0.0.1:5002"
     )
 
     PATIENT_SERVICE_URL = os.getenv(
-        "PATIENT_SERVICE_URL", "http://localhost:5004"
+        "PATIENT_SERVICE_URL", "http://127.0.0.1:5004"
     )
 
     REQUEST_TIMEOUT = int(os.getenv("REQUEST_TIMEOUT", "3"))

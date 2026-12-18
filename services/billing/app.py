@@ -2,6 +2,7 @@
 from flask import Flask, jsonify, request
 from decimal import Decimal
 import mysql.connector
+from werkzeug.exceptions import HTTPException
 from db import get_db_connection
 from billing_logic import calculate_billing, BillingError
 
@@ -384,7 +385,7 @@ def create_invoice():
 
 @app.route(
     "/api/billing/invoices/<int:appointment_id>/cancel",
-    methods=["POST"]
+    methods=["PUT"]
 )
 def cancel_invoice(appointment_id):
 
@@ -424,14 +425,13 @@ def cancel_invoice(appointment_id):
                 404
             )
 
-        # 5. If already cancelled, return success
+        # 5. If already cancelled, report a conflict (assignment: 404, 409)
         if invoice["status"] == "CANCELLED":
-            return jsonify({
-                "message": "Invoice is already cancelled.",
-                "appointment_id": appointment_id,
-                "status": "CANCELLED"
-            }), 200
-
+            return error_response(
+                "INVALID_STATUS",
+                "Invoice for this appointment is already cancelled.",
+                409
+            )
         # 6. Update invoice status
         cursor.execute(
             """
@@ -561,7 +561,33 @@ def internal_error(error):
         "An unexpected server error occurred.",
         500
     )
+@app.errorhandler(405)
+def method_not_allowed(error):
+    return error_response(
+        "METHOD_NOT_ALLOWED",
+        "The HTTP method is not allowed for this endpoint.",
+        405
+    )
 
+
+@app.errorhandler(Exception)
+def unexpected_error(error):
+    """Safety net: any error becomes JSON, never an HTML page."""
+
+    if isinstance(error, HTTPException):
+        return error_response(
+            error.name.upper().replace(" ", "_"),
+            error.description,
+            error.code
+        )
+
+    app.logger.exception("Unexpected error: %s", error)
+
+    return error_response(
+        "INTERNAL_SERVER_ERROR",
+        "An unexpected server error occurred.",
+        500
+    )
 
 # ==========================================
 # RUN BILLING SERVICE
@@ -571,5 +597,5 @@ if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
         port=5003,
-        debug=True
+        debug=False
     )

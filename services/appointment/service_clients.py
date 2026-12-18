@@ -31,7 +31,8 @@ def _request(service, method, url, json_body=None):
     Only 'could not reach it / took longer than the timeout' raises.
     """
     try:
-        resp = requests.request(method, url, json=json_body, timeout=config.REQUEST_TIMEOUT)
+        resp = requests.request(
+            method, url, json=json_body, timeout=config.REQUEST_TIMEOUT)
     except requests.exceptions.RequestException as exc:
         log.exception(
             "%s service request failed: %s %s",
@@ -58,7 +59,8 @@ def _error_code(body):
 
 
 def _unexpected(service, status):
-    log.warning("%s service gave an unexpected answer: HTTP %s", service, status)
+    log.warning("%s service gave an unexpected answer: HTTP %s",
+                service, status)
     return ServiceUnavailable("%s service returned an unexpected answer (HTTP %s)" % (service, status))
 
 
@@ -74,6 +76,14 @@ def get_patient(patient_id):
     if status == 404 and _error_code(body) == "NOT_FOUND":
         return None
     raise _unexpected("Patient", status)
+
+
+def add_visit(patient_id):
+    """PUT /api/patients/{id}/visits.  Raises ServiceUnavailable unless it worked."""
+    status, _ = _request("Patient", "PUT",
+                         "%s/api/patients/%d/visits" % (config.PATIENT_SERVICE_URL, patient_id))
+    if status != 200:
+        raise _unexpected("Patient", status)
 
 
 # ----------------------------------------------------------------------------
@@ -147,6 +157,7 @@ def create_invoice(appointment_id, patient_id, doctor_id):
         return body
     raise _unexpected("Billing", status)
 
+
 def cancel_invoice(appointment_id):
     """
     Ask Billing Service to cancel the invoice belonging to an appointment.
@@ -161,7 +172,7 @@ def cancel_invoice(appointment_id):
     )
 
     try:
-        response = requests.post(
+        response = requests.put(
             url,
             timeout=config.REQUEST_TIMEOUT
         )
@@ -172,7 +183,8 @@ def cancel_invoice(appointment_id):
         ) from exc
 
     # Invoice does not exist, so there is nothing to cancel.
-    if response.status_code == 404:
+    # 409 means it is already cancelled, for example after a retry.
+    if response.status_code in (404, 409):
         return True
 
     if response.status_code != 200:

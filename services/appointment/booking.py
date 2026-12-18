@@ -20,13 +20,16 @@ data, so from there on any failure must leave nothing half-done.
 """
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from flask import Blueprint, current_app, jsonify, request
+import mysql.connector
 from werkzeug.exceptions import HTTPException
 import appointment_repository as repo
 import service_clients as clients
 booking_bp = Blueprint("booking", __name__)
 MAX_REASON_LENGTH = 255  # appointments.reason is VARCHAR(255)
 
-# One error format 
+# One error format
+
+
 class ApiError(Exception):
     def __init__(self, status, code, message):
         super().__init__(message)
@@ -35,13 +38,19 @@ class ApiError(Exception):
         self.message = message
 
 
-def error_response(status,code,message):
+def error_response(status, code, message):
     return jsonify({"error": {"code": code, "message": message}}), status
 
 
 @booking_bp.errorhandler(ApiError)
 def handle_api_error(e):
     return error_response(e.status, e.code, e.message)
+
+
+@booking_bp.errorhandler(mysql.connector.Error)
+def handle_db_error(e):
+    current_app.logger.error("Database error: %s", e)
+    return error_response(503, "SERVICE_UNAVAILABLE", "Appointment database is temporarily unavailable")
 
 
 @booking_bp.errorhandler(Exception)
@@ -60,18 +69,22 @@ def parse_booking_request():
     """Return (patient_id, doctor_id, slot_id, reason) or raise ApiError 400."""
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
-        raise ApiError(400, "VALIDATION_ERROR", "Request body must be a JSON object")
+        raise ApiError(400, "VALIDATION_ERROR",
+                       "Request body must be a JSON object")
 
-    missing = [f for f in ("patient_id", "doctor_id", "slot_id", "reason") if f not in data]
+    missing = [f for f in ("patient_id", "doctor_id",
+                           "slot_id", "reason") if f not in data]
     if missing:
-        raise ApiError(400, "VALIDATION_ERROR", "Missing field(s): " + ", ".join(missing))
+        raise ApiError(400, "VALIDATION_ERROR",
+                       "Missing field(s): " + ", ".join(missing))
 
     ids = {}
     for field in ("patient_id", "doctor_id", "slot_id"):
         value = data[field]
         # bool is a subclass of int in Python, so True/False must be rejected explicitly
         if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-            raise ApiError(400, "VALIDATION_ERROR", "%s must be a positive integer" % field)
+            raise ApiError(400, "VALIDATION_ERROR",
+                           "%s must be a positive integer" % field)
         ids[field] = value
 
     reason = data["reason"]
@@ -79,13 +92,16 @@ def parse_booking_request():
         raise ApiError(400, "VALIDATION_ERROR", "reason must be text")
     reason = reason.strip()
     if len(reason) > MAX_REASON_LENGTH:
-        raise ApiError(400, "VALIDATION_ERROR", "reason must be at most %d characters" % MAX_REASON_LENGTH)
+        raise ApiError(400, "VALIDATION_ERROR",
+                       "reason must be at most %d characters" % MAX_REASON_LENGTH)
 
     return ids["patient_id"], ids["doctor_id"], ids["slot_id"], reason
 
 # ----------------------------------------------------------------------------
 # Helpers
 # ----------------------------------------------------------------------------
+
+
 def money(value):
     """Money must be a JSON number with 2 decimals (ground rule 2).
 
@@ -159,6 +175,8 @@ def undo_booking(slot_id, appointment_id, invoice_creation_attempted=False):
 # ----------------------------------------------------------------------------
 # The endpoint
 # ----------------------------------------------------------------------------
+
+
 @booking_bp.route("/api/appointments/book", methods=["POST"])
 def book_appointment():
     # Step 1
@@ -167,7 +185,8 @@ def book_appointment():
     # Steps 2-3: read-only checks. Nothing has changed yet, so nothing to undo.
     try:
         if clients.get_patient(patient_id) is None:
-            raise ApiError(404, "NOT_FOUND", "Patient %d not found" % patient_id)
+            raise ApiError(404, "NOT_FOUND",
+                           "Patient %d not found" % patient_id)
 
         slot = clients.get_slot(slot_id)
         if slot is None:
@@ -190,7 +209,8 @@ def book_appointment():
     except clients.ServiceUnavailable as exc:
         raise ApiError(503, "SERVICE_UNAVAILABLE", str(exc))
     if outcome == "TAKEN":
-        raise ApiError(409, "SLOT_NOT_AVAILABLE", "Slot %d is already booked" % slot_id)
+        raise ApiError(409, "SLOT_NOT_AVAILABLE",
+                       "Slot %d is already booked" % slot_id)
     if outcome == "NOT_FOUND":
         raise ApiError(404, "NOT_FOUND", "Slot %d not found" % slot_id)
 
@@ -284,3 +304,77 @@ def book_appointment():
         },
         "notification": "SENT" if sent else "FAILED",
     }), 201
+
+
+# ----------------------------------------------------------------------------
+# Cancel (section 6.2) and complete (section 6.3)
+# ----------------------------------------------------------------------------
+def change_status(appointment_id, new_status):
+    """Load the appointment and move it from CONFIRMED to new_status (404 / 409)."""
+    appointment = repo.get_appointment_by_id(appointment_id)
+    if appointment is None:
+        raise ApiError(404, "NOT_FOUND",
+                       "Appointment %d not found" % appointment_id)
+    if not repo.change_status_if_confirmed(appointment_id, new_status):
+        raise ApiError(409, "INVALID_STATUS",
+                       "Appointment %d is not CONFIRMED" % appointment_id)
+    return appointment
+
+
+def appointment_response(appointment_id):
+    result = dict(repo.get_appointment_by_id(appointment_id))
+    for field in ("created_at", "updated_at"):
+        if result.get(field) is not None:
+            result[field] = result[field].isoformat(sep=" ")
+    return jsonify(result), 200
+
+
+def restore_appointment(appointment, slot_released):
+    """Undo a cancel that could not be finished."""
+    try:
+        outcome = clients.reserve_slot(appointment["slot_id"])
+    except clients.ServiceUnavailable:
+        outcome = None
+    # If we had freed the slot and cannot take it back, stay CANCELLED:
+    # two appointments must never share one slot.
+    if slot_released and outcome != "RESERVED":
+        current_app.logger.error("Could not restore appointment %s",
+                                 appointment["appointment_id"])
+        return False
+    repo.update_appointment_status(appointment["appointment_id"], "CONFIRMED")
+    return True
+
+
+@booking_bp.route("/api/appointments/<int:appointment_id>/cancel", methods=["PUT"])
+def cancel_appointment(appointment_id):
+    appointment = change_status(appointment_id, "CANCELLED")
+
+    slot_released = False
+    try:
+        clients.release_slot(appointment["slot_id"])
+        slot_released = True
+        clients.cancel_invoice(appointment_id)
+    except clients.ServiceUnavailable as exc:
+        if restore_appointment(appointment, slot_released):
+            message = "%s. The appointment was not cancelled, please try again." % exc
+        else:
+            message = "%s. Please contact the clinic about this cancellation." % exc
+        raise ApiError(503, "SERVICE_UNAVAILABLE", message)
+
+    clients.send_notification(appointment_id, "CANCELLED")  # may fail
+    return appointment_response(appointment_id)
+
+
+@booking_bp.route("/api/appointments/<int:appointment_id>/complete", methods=["PUT"])
+def complete_appointment(appointment_id):
+    appointment = change_status(appointment_id, "COMPLETED")
+
+    try:
+        clients.add_visit(appointment["patient_id"])
+    except clients.ServiceUnavailable as exc:
+        repo.update_appointment_status(appointment_id, "CONFIRMED")
+        raise ApiError(503, "SERVICE_UNAVAILABLE",
+                       "%s. The appointment was not completed, please try again." % exc)
+
+    clients.send_notification(appointment_id, "COMPLETED")  # may fail
+    return appointment_response(appointment_id)

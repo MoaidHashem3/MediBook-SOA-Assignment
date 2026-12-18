@@ -1,11 +1,15 @@
+from datetime import datetime
+
 from flask import Flask, jsonify, request
 import mysql.connector
 import config
-from booking import booking_bp          #AS
+import service_clients as clients
+from booking import booking_bp  # AS
 
 from appointment_repository import (
     get_appointment_by_id,
-    get_appointments_by_patient
+    get_appointments_by_patient,
+    get_appointments_by_doctor
 )
 
 
@@ -135,6 +139,59 @@ def get_patient_appointments():
     except mysql.connector.Error:
         app.logger.exception(
             "Database error while retrieving patient appointments")
+        return error_response(
+            503,
+            "SERVICE_UNAVAILABLE",
+            "Appointment database is temporarily unavailable"
+        )
+
+
+def get_doctor_appointments():
+    doctor_id = parse_positive_id(request.args.get("doctor_id"))
+    if doctor_id is None:
+        return error_response(
+            400, "VALIDATION_ERROR", "doctor_id must be a positive integer")
+
+    date = request.args.get("date", "")
+    try:
+        valid = datetime.strptime(
+            date, "%Y-%m-%d").strftime("%Y-%m-%d") == date
+    except ValueError:
+        valid = False
+    if not valid:
+        return error_response(
+            400, "VALIDATION_ERROR", "date is required as YYYY-MM-DD")
+
+    try:
+        result = []
+        names = {}  # patient_id -> name, so each patient is fetched once
+
+        for appointment in get_appointments_by_doctor(doctor_id):
+            # The date lives in the Doctor & Schedule Service, not in our table
+            slot = clients.get_slot(appointment["slot_id"])
+            if slot is None or slot.get("slot_date") != date:
+                continue
+
+            patient_id = appointment["patient_id"]
+            if patient_id not in names:
+                patient = clients.get_patient(patient_id)
+                names[patient_id] = patient.get("name") if patient else None
+
+            item = serialize_appointment(appointment)
+            item["patient_name"] = names[patient_id]
+            item["slot_date"] = slot.get("slot_date")
+            item["start_time"] = slot.get("start_time")
+            result.append(item)
+
+        result.sort(key=lambda a: (a["start_time"], a["appointment_id"]))
+        return jsonify({"appointments": result}), 200
+
+    except clients.ServiceUnavailable as exc:
+        return error_response(503, "SERVICE_UNAVAILABLE", str(exc))
+
+    except mysql.connector.Error:
+        app.logger.exception(
+            "Database error while retrieving doctor appointments")
         return error_response(
             503,
             "SERVICE_UNAVAILABLE",

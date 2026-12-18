@@ -80,7 +80,7 @@ def get_appointments_by_patient(patient_id):
 
 
 # ---------------------------------------------------------------------------
-# Added for Phase 2
+# Added By Aseel
 # ---------------------------------------------------------------------------
 ALLOWED_STATUSES = ("CONFIRMED", "CANCELLED", "COMPLETED")
 
@@ -122,4 +122,53 @@ def update_appointment_status(appointment_id, new_status):
         cursor.close()
         connection.close()
 
+# ---------------------------------------------------------------------------
+# Added for Phase 3
+# ---------------------------------------------------------------------------
 
+
+def change_status_if_confirmed(appointment_id, new_status):
+    """Atomically move a CONFIRMED appointment to CANCELLED or COMPLETED.
+
+    Returns True if this call made the change, False if the appointment does
+    not exist or is no longer CONFIRMED. Used by cancel and complete, so two
+    requests for the same appointment can never both succeed.
+    """
+    if new_status not in ("CANCELLED", "COMPLETED"):
+        raise ValueError("Invalid new status: %r" % (new_status,))
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute(
+            "UPDATE appointments SET status = %s "
+            "WHERE appointment_id = %s AND status = 'CONFIRMED'",
+            (new_status, appointment_id)
+        )
+        connection.commit()
+        return cursor.rowcount == 1
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        cursor.close()
+        connection.close()
+
+
+def get_appointments_by_doctor(doctor_id):
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute(
+            "SELECT * FROM appointments WHERE doctor_id = %s",
+            (doctor_id,)
+        )
+        return cursor.fetchall()
+
+    finally:
+        cursor.close()
+        connection.close()

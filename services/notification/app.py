@@ -1,4 +1,6 @@
+import sys
 from flask import Flask, jsonify, request
+from werkzeug.exceptions import HTTPException
 import mysql.connector
 import requests
 from concurrent.futures import ThreadPoolExecutor
@@ -15,6 +17,12 @@ from config import (
     REQUEST_TIMEOUT
 )
 
+# Names such as Arabic text would crash print() on a Windows console.
+# This makes the console accept any character instead of raising an error.
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
 
 app = Flask(__name__)
 
@@ -137,6 +145,45 @@ def format_date(value):
 
     return str(value)
 
+# --------------------------------------------------
+# JSON ERROR HANDLERS (never answer with an HTML page)
+# --------------------------------------------------
+
+@app.errorhandler(404)
+def not_found(error):
+    return error_response(
+        "NOT_FOUND",
+        "The requested endpoint was not found.",
+        404
+    )
+
+
+@app.errorhandler(405)
+def method_not_allowed(error):
+    return error_response(
+        "METHOD_NOT_ALLOWED",
+        "The HTTP method is not allowed for this endpoint.",
+        405
+    )
+
+
+@app.errorhandler(Exception)
+def unexpected_error(error):
+    if isinstance(error, HTTPException):
+        return error_response(
+            error.name.upper().replace(" ", "_"),
+            error.description,
+            error.code
+        )
+
+    app.logger.exception("Unexpected error: %s", error)
+
+    return error_response(
+        "INTERNAL_SERVER_ERROR",
+        "An unexpected server error occurred.",
+        500
+    )
+
 
 # --------------------------------------------------
 # 2. HEALTH CHECK
@@ -160,7 +207,7 @@ def send_notification():
     data = request.get_json(silent=True)
 
     # Validate the request body.
-    if not data:
+    if not isinstance(data, dict):
         return error_response(
             "VALIDATION_ERROR",
             "Request body must contain appointment_id and type.",
@@ -581,5 +628,5 @@ if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
         port=5005,
-        debug=True
+        debug=False
     )

@@ -17,7 +17,8 @@ DB_CONFIG = {
     "port": 3306,
     "user": "clinic_user",
     "password": os.getenv("DB_PASSWORD", ""),
-    "database": "clinic_system"
+    "database": "clinic_system",
+    "connection_timeout": 3
 }
 
 APPOINTMENT_SERVICE_URL = "http://127.0.0.1:5001"
